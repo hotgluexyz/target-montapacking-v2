@@ -4,7 +4,7 @@ from target_montapackingv2.client import MontapackingSink
 
 class InboundForecastSink(MontapackingSink):
 
-    endpoint = "inbound_forecast"
+    endpoint = "inboundforecast/group"
     name = "BuyOrders"
 
     def preprocess_record(self, record: dict, context: dict) -> None:
@@ -17,6 +17,7 @@ class InboundForecastSink(MontapackingSink):
                 "DeliveryDate": delivery_date,
                 "Sku": i.get("sku"),
                 "Quantity": i.get("quantity"),
+                "Batch": i.get("batch")
             }
             for i in line_items
         ]
@@ -32,29 +33,18 @@ class InboundForecastSink(MontapackingSink):
         return mapping
     
     def upsert_record(self, record: dict, context: dict):
-        endpoint = "inboundforecast/group"
-        state_updates = dict()
-        state_updates['error'] = []
-        if record:
-            try:
-                state_updates['success'] = True
-                buy_order_response = self.request_api(
-                    "POST", endpoint=endpoint, request_data=record
-                )
-                buy_order_remoteId = buy_order_response.json()["UniqueId"]
-                # input_id = record.get("id")
-                self.logger.info(f"BuyOrder created succesfully with UniqueId {buy_order_remoteId}")
-                return buy_order_remoteId, True, state_updates
-            #Job should not fail.    
-            except Exception as e:
-                state_updates['success'] = False
-                state_updates['error'].append(str(e))
-                return None, False, state_updates
+        buy_order_response = self.request_api(
+            "POST", endpoint=self.endpoint, request_data=record
+        )
+        buy_order_remoteId = buy_order_response.json()["UniqueId"]
+        # input_id = record.get("id")
+        self.logger.info(f"BuyOrder created succesfully with UniqueId {buy_order_remoteId}")
+        
+        return buy_order_remoteId, True, {}
 
 
 class UpdateInventory(MontapackingSink):
 
-    endpoint = "update_inventory"
     name = "UpdateInventory"
     endpoint = "UpdateInventory"
 
