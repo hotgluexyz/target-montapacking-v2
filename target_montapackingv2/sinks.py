@@ -2,20 +2,18 @@
 
 import re
 
-from hotglue_etl_exceptions import InvalidPayloadError  # type: ignore[import-not-found]
-
+from hotglue_etl_exceptions import InvalidPayloadError
 from target_montapackingv2.client import MontapackingSink
-
 
 class InboundForecastSink(MontapackingSink):
 
     endpoint = "inboundforecast/group"
     name = "BuyOrders"
 
-    def preprocess_record(self, record: dict, context: dict) -> dict:
+    def preprocess_record(self, record: dict, context: dict) -> None:
         line_items = self.parse_json(record.get("line_items", []))
-        delivery_date = self.convert_datetime(record.get("created_at"))  # type: ignore[arg-type]
-        transaction_date = self.convert_datetime(record.get("transaction_date"))  # type: ignore[arg-type]
+        delivery_date = self.convert_datetime(record.get("created_at"))
+        transaction_date = self.convert_datetime(record.get("transaction_date"))
 
         lines = [
             {
@@ -36,7 +34,7 @@ class InboundForecastSink(MontapackingSink):
         }
 
         return mapping
-
+    
     def upsert_record(self, record: dict, context: dict):
         try:
             buy_order_response = self.request_api(
@@ -67,11 +65,10 @@ class InboundForecastSink(MontapackingSink):
             buy_order_response = self.request_api(
                 "POST", endpoint=self.endpoint, request_data=retry_record
             )
-
         buy_order_remoteId = buy_order_response.json()["UniqueId"]
         # input_id = record.get("id")
         self.logger.info(f"BuyOrder created succesfully with UniqueId {buy_order_remoteId}")
-
+        
         return buy_order_remoteId, True, {}
 
 
@@ -82,6 +79,6 @@ class UpdateInventory(MontapackingSink):
 
     def preprocess_record(self, record: dict, context: dict) -> None:
         pass
-
+    
     def upsert_record(self, record: dict, context: dict) -> None:
         pass
